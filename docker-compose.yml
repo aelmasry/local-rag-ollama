@@ -1,5 +1,9 @@
 services:
+  # Optional: only when you want Ollama inside Docker (not needed if Ollama runs on the host).
+  # Start with: docker compose --profile bundled-ollama up
   ollama:
+    profiles:
+      - bundled-ollama
     image: ollama/ollama:latest
     ports:
       - "11434:11434"
@@ -9,9 +13,12 @@ services:
   backend:
     build: .
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - LLM_MODEL=llama3
+      # Host Ollama (default). For in-compose Ollama use: --profile bundled-ollama and OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - LLM_MODEL=llama3.2:latest
       - EMBED_MODEL=nomic-embed-text
     ports:
       # Host 8010 avoids clashing with Laravel/PHP or other apps on :8000
@@ -19,8 +26,6 @@ services:
     volumes:
       - ./data:/app/data
       - ./vectorstore:/app/vectorstore
-    depends_on:
-      - ollama
 
   ui:
     build: .

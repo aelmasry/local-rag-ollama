@@ -32,6 +32,9 @@ def detect_file_type(path: Path) -> str:
 
 def detect_document_type(text: str) -> str:
     normalized = (text or "").lower()
+    # Ingested high-priority header chunk from our indexer (see backend.rag)
+    if "document_header" in normalized:
+        return DOC_TYPE_CV
     id_keywords = (
         "passport",
         "national id",
@@ -78,8 +81,11 @@ def build_cv_qa_prompt(question: str, context: str) -> str:
     return (
         "You are a CV question-answering assistant.\n"
         "Answer only from the context.\n"
-        "If the answer is not present, reply exactly: NOT_FOUND.\n"
-        "Do not hallucinate or infer beyond explicit evidence.\n\n"
+        "For the candidate's name, email, phone, job title, or similar facts, treat "
+        "the resume header, title block, or contact lines as explicit evidence "
+        "(even if the question uses \"you\", \"my\", or \"your\").\n"
+        "If the answer truly cannot be found in the context, reply exactly: NOT_FOUND.\n"
+        "Do not invent employers, dates, degrees, or other facts not stated in the text.\n\n"
         f"Question: {question}\n\n"
         f"Context:\n{context}\n\n"
         "Answer:"
@@ -90,6 +96,8 @@ def build_general_qa_prompt(question: str, context: str) -> str:
     return (
         "You are a document QA assistant.\n"
         "Use only the provided context and do not hallucinate.\n"
+        "If the context is a CV or resume, use header and contact lines as evidence "
+        "for name and similar identity questions (including first-person phrasing).\n"
         "If the answer cannot be found, reply exactly: NOT_FOUND.\n\n"
         f"Question: {question}\n\n"
         f"Context:\n{context}\n\n"

@@ -258,6 +258,11 @@ def ask(payload: AskRequest) -> dict:
             ),
             DOC_TYPE_GENERAL,
         )
+        # After API restart, doc_type_by_file is empty but FAISS still has CV text —
+        # re-infer from retrieved context so CV prompts (name questions) still apply.
+        context_doc_type = detect_document_type(context)
+        if retrieved_type == DOC_TYPE_GENERAL and context_doc_type == DOC_TYPE_CV:
+            retrieved_type = DOC_TYPE_CV
         if retrieved_type == DOC_TYPE_CV:
             prompt_name = get_prompt_name(DOC_TYPE_CV, "rag_qa")
             prompt = build_cv_qa_prompt(question=retrieved["original_question"], context=context)

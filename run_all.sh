@@ -82,9 +82,9 @@ start_ollama_if_needed() {
 ensure_models() {
   local models
   models="$(ollama list 2>/dev/null || true)"
-  if [[ "$models" != *"llama3"* ]]; then
-    log "Pulling missing model: llama3"
-    ollama pull llama3
+  if [[ "$models" != *"llama3.2"* ]]; then
+    log "Pulling missing model: llama3.2:latest"
+    ollama pull llama3.2:latest
   fi
   if [[ "$models" != *"nomic-embed-text"* ]]; then
     log "Pulling missing model: nomic-embed-text"

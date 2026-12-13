@@ -15,6 +15,7 @@ from backend.config import (
     DOCUMENT_HEADER_CHAR_LIMIT,
     EMBED_MODEL,
     LLM_MODEL,
+    LLM_NUM_CTX,
     OLLAMA_BASE_URL,
     RETRIEVER_K,
     VECTORSTORE_DIR,
@@ -57,7 +58,12 @@ def _log_retrieved_chunks(docs: list, label: str = "retrieval") -> None:
 class RagService:
     def __init__(self) -> None:
         self.embeddings = OllamaEmbeddings(model=EMBED_MODEL, base_url=OLLAMA_BASE_URL)
-        self.llm = ChatOllama(model=LLM_MODEL, base_url=OLLAMA_BASE_URL, temperature=0.1)
+        self.llm = ChatOllama(
+            model=LLM_MODEL,
+            base_url=OLLAMA_BASE_URL,
+            temperature=0.1,
+            num_ctx=LLM_NUM_CTX,
+        )
         self.splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
         )
@@ -161,6 +167,10 @@ class RagService:
                 retrieval_query,
             )
         search_k = k if k is not None else RETRIEVER_K
+        if rewritten:
+            # Rewrites are usually identity/CV queries; pull a few more chunks so the
+            # header / name block is included even when embedding similarity is noisy.
+            search_k = max(search_k, 8)
         logger.info("retrieval question=%s k=%d", retrieval_query, search_k)
         db = self._load_vectorstore()
         retriever = db.as_retriever(search_kwargs={"k": search_k})
